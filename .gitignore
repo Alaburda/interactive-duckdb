@@ -1,0 +1,29 @@
+# Quarto render output
+*.html
+*_files/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor files
+.vscode/
+*.swp
+*.swo
+
+/.luarc.json
+
+# DuckDB database files
+*.duckdb
+*.duckdb.wal
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Dev scripts
+testing.sh
+create_sample_db.py
+export_to_parquet.py

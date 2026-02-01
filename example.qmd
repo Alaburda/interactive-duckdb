@@ -1,0 +1,452 @@
+---
+title: "Interactive DuckDB Example"
+subtitle: "Run DuckDB SQL Queries Interactively from HTML Documents Made with Quarto"
+author: "Your Name"
+date: last-modified
+date-format: "DD MMM, YYYY"
+format: html
+code-tools: true
+filters:
+  - interactive-duckdb
+databases:
+  - name: demo
+  - name: demo_readonly
+    editable: false
+  - name: products
+    path: "products.parquet"
+    format: parquet
+  - name: orders
+    path: "orders.parquet"
+    format: parquet
+  - name: customers
+    path: "customers.parquet"
+    format: parquet
+  - name: sales
+  - name: shop
+    files:
+      - name: products
+        path: "products.parquet"
+        format: parquet
+      - name: orders
+        path: "orders.parquet"
+        format: parquet
+      - name: customers
+        path: "customers.parquet"
+        format: parquet
+---
+
+## Interactive DuckDB Extension for Quarto
+
+This extension allows you to run DuckDB SQL queries interactively directly in your Quarto HTML documents. DuckDB runs entirely in your browser using WebAssembly - no server required!
+
+### Features
+
+- **In-browser execution**: DuckDB WASM runs entirely client-side
+- **Editable queries**: Modify and re-run queries on the fly
+- **Multiple databases**: Support for multiple database instances
+- **Read-only mode**: Optionally disable query editing
+- **Keyboard shortcuts**: Press `Ctrl+Enter` (or `Cmd+Enter` on Mac) to run
+
+## Getting Started
+
+### Creating Tables
+
+Let's create a sample table to work with:
+
+```{.sql .interactive .demo}
+CREATE TABLE IF NOT EXISTS employees (
+    id INTEGER PRIMARY KEY,
+    name VARCHAR,
+    department VARCHAR,
+    salary DECIMAL(10,2),
+    hire_date DATE
+);
+
+INSERT INTO employees VALUES
+    (1, 'Alice Johnson', 'Engineering', 95000.00, '2020-03-15'),
+    (2, 'Bob Smith', 'Marketing', 75000.00, '2019-07-22'),
+    (3, 'Carol Williams', 'Engineering', 105000.00, '2018-11-01'),
+    (4, 'David Brown', 'Sales', 68000.00, '2021-02-14'),
+    (5, 'Eve Davis', 'Engineering', 115000.00, '2017-09-30'),
+    (6, 'Frank Miller', 'Marketing', 82000.00, '2020-06-18'),
+    (7, 'Grace Lee', 'Sales', 72000.00, '2022-01-05'),
+    (8, 'Henry Wilson', 'Engineering', 98000.00, '2019-04-12');
+
+SELECT 'Table created and populated!' as status;
+```
+
+### Basic Queries
+
+Now you can query the data! Click the **Run** button or press `Ctrl+Enter`:
+
+```{.sql .interactive .demo}
+SELECT * FROM employees ORDER BY salary DESC;
+```
+
+### Aggregations
+
+DuckDB supports all standard SQL aggregation functions:
+
+```{.sql .interactive .demo}
+SELECT 
+    department,
+    COUNT(*) as employee_count,
+    ROUND(AVG(salary), 2) as avg_salary,
+    MIN(salary) as min_salary,
+    MAX(salary) as max_salary
+FROM employees
+GROUP BY department
+ORDER BY avg_salary DESC;
+```
+
+### Advanced Features
+
+DuckDB supports modern SQL features including window functions:
+
+```{.sql .interactive .demo}
+SELECT 
+    name,
+    department,
+    salary,
+    RANK() OVER (PARTITION BY department ORDER BY salary DESC) as dept_rank,
+    ROUND(salary - AVG(salary) OVER (PARTITION BY department), 2) as diff_from_dept_avg
+FROM employees
+ORDER BY department, dept_rank;
+```
+
+### Read-Only Example
+
+This code block uses `editable: false`, so you can only run the query, not modify it:
+
+```{.sql .interactive .demo_readonly}
+SELECT 'This query cannot be edited!' as message;
+```
+
+## Loading Pre-existing Data from Parquet
+
+You can load data from Parquet files. This example loads `products.parquet` which creates a `products` table automatically.
+
+### Query Products from Parquet
+
+```{.sql .interactive .products}
+SELECT * FROM products ORDER BY price DESC;
+```
+
+### Aggregate Products by Category
+
+```{.sql .interactive .products}
+SELECT 
+    category,
+    COUNT(*) as num_products,
+    ROUND(AVG(price), 2) as avg_price,
+    SUM(stock) as total_stock
+FROM products
+GROUP BY category
+ORDER BY avg_price DESC;
+```
+
+### Filter Products
+
+```{.sql .interactive .products}
+SELECT name, category, price, stock
+FROM products
+WHERE price > 100
+ORDER BY price DESC;
+```
+
+## Joining Multiple Tables
+
+One of DuckDB's strengths is performing efficient joins across multiple data sources. In this section, we'll work with multiple Parquet files and join them together.
+
+### Setting Up Tables for Joins
+
+First, let's create a unified database with all our data for joining. We'll load data from multiple parquet files and combine them:
+
+```{.sql .interactive .sales}
+-- Create customers table
+CREATE TABLE IF NOT EXISTS customers (
+    customer_id INTEGER PRIMARY KEY,
+    name VARCHAR,
+    email VARCHAR,
+    city VARCHAR,
+    signup_date DATE
+);
+
+INSERT INTO customers VALUES
+    (1, 'John Doe', 'john@example.com', 'New York', '2023-01-15'),
+    (2, 'Jane Smith', 'jane@example.com', 'Los Angeles', '2023-02-20'),
+    (3, 'Bob Johnson', 'bob@example.com', 'Chicago', '2023-03-10'),
+    (4, 'Alice Brown', 'alice@example.com', 'Houston', '2023-04-05'),
+    (5, 'Charlie Wilson', 'charlie@example.com', 'Phoenix', '2023-05-18');
+
+-- Create products table  
+CREATE TABLE IF NOT EXISTS products (
+    product_id INTEGER PRIMARY KEY,
+    name VARCHAR,
+    category VARCHAR,
+    price DECIMAL(10,2)
+);
+
+INSERT INTO products VALUES
+    (101, 'Laptop Pro', 'Electronics', 1299.99),
+    (102, 'Wireless Mouse', 'Electronics', 49.99),
+    (103, 'Office Chair', 'Furniture', 299.99),
+    (104, 'Standing Desk', 'Furniture', 599.99),
+    (105, 'Noise-Canceling Headphones', 'Electronics', 349.99),
+    (106, 'Monitor 27"', 'Electronics', 449.99);
+
+-- Create orders table
+CREATE TABLE IF NOT EXISTS orders (
+    order_id INTEGER PRIMARY KEY,
+    customer_id INTEGER,
+    product_id INTEGER,
+    quantity INTEGER,
+    order_date DATE,
+    status VARCHAR
+);
+
+INSERT INTO orders VALUES
+    (1001, 1, 101, 1, '2024-01-10', 'completed'),
+    (1002, 1, 102, 2, '2024-01-10', 'completed'),
+    (1003, 2, 103, 1, '2024-01-15', 'completed'),
+    (1004, 3, 104, 1, '2024-01-20', 'shipped'),
+    (1005, 2, 105, 1, '2024-01-22', 'completed'),
+    (1006, 4, 106, 2, '2024-02-01', 'completed'),
+    (1007, 5, 101, 1, '2024-02-05', 'shipped'),
+    (1008, 3, 102, 3, '2024-02-08', 'pending'),
+    (1009, 1, 105, 1, '2024-02-10', 'completed'),
+    (1010, 4, 103, 2, '2024-02-12', 'shipped');
+
+SELECT 'All tables created!' as status;
+```
+
+### Simple Inner Join
+
+Join customers with their orders:
+
+```{.sql .interactive .sales}
+SELECT 
+    c.name as customer,
+    c.city,
+    o.order_id,
+    o.order_date,
+    o.status
+FROM customers c
+INNER JOIN orders o ON c.customer_id = o.customer_id
+ORDER BY o.order_date DESC;
+```
+
+### Multi-Table Join
+
+Join all three tables to see complete order details:
+
+```{.sql .interactive .sales}
+SELECT 
+    c.name as customer,
+    p.name as product,
+    p.category,
+    o.quantity,
+    p.price as unit_price,
+    (o.quantity * p.price) as total,
+    o.order_date,
+    o.status
+FROM orders o
+JOIN customers c ON o.customer_id = c.customer_id
+JOIN products p ON o.product_id = p.product_id
+ORDER BY o.order_date DESC;
+```
+
+### Aggregating Joined Data
+
+Calculate total spending per customer:
+
+```{.sql .interactive .sales}
+SELECT 
+    c.name as customer,
+    c.city,
+    COUNT(DISTINCT o.order_id) as num_orders,
+    SUM(o.quantity) as total_items,
+    ROUND(SUM(o.quantity * p.price), 2) as total_spent
+FROM customers c
+LEFT JOIN orders o ON c.customer_id = o.customer_id
+LEFT JOIN products p ON o.product_id = p.product_id
+GROUP BY c.customer_id, c.name, c.city
+ORDER BY total_spent DESC NULLS LAST;
+```
+
+### Product Sales Analysis
+
+Which products are selling best?
+
+```{.sql .interactive .sales}
+SELECT 
+    p.name as product,
+    p.category,
+    COUNT(o.order_id) as times_ordered,
+    SUM(o.quantity) as units_sold,
+    ROUND(SUM(o.quantity * p.price), 2) as revenue
+FROM products p
+LEFT JOIN orders o ON p.product_id = o.product_id
+GROUP BY p.product_id, p.name, p.category
+ORDER BY revenue DESC NULLS LAST;
+```
+
+### Using CTEs with Joins
+
+Common Table Expressions make complex queries more readable:
+
+```{.sql .interactive .sales}
+WITH customer_totals AS (
+    SELECT 
+        c.customer_id,
+        c.name,
+        c.city,
+        SUM(o.quantity * p.price) as total_spent
+    FROM customers c
+    JOIN orders o ON c.customer_id = o.customer_id
+    JOIN products p ON o.product_id = p.product_id
+    GROUP BY c.customer_id, c.name, c.city
+),
+customer_ranks AS (
+    SELECT 
+        *,
+        RANK() OVER (ORDER BY total_spent DESC) as spending_rank
+    FROM customer_totals
+)
+SELECT 
+    name,
+    city,
+    ROUND(total_spent, 2) as total_spent,
+    spending_rank,
+    CASE 
+        WHEN spending_rank = 1 THEN '🥇 Gold'
+        WHEN spending_rank = 2 THEN '🥈 Silver'
+        WHEN spending_rank = 3 THEN '🥉 Bronze'
+        ELSE 'Standard'
+    END as tier
+FROM customer_ranks
+ORDER BY spending_rank;
+```
+
+## Joining External Data Files
+
+The most powerful feature is loading **multiple external files** into a single database and joining them. The `shop` database below loads three Parquet files automatically:
+
+```yaml
+databases:
+  - name: shop
+    files:
+      - name: products
+        path: "products.parquet"
+        format: parquet
+      - name: orders
+        path: "orders.parquet" 
+        format: parquet
+      - name: customers
+        path: "customers.parquet"
+        format: parquet
+```
+
+### View Available Tables
+
+First, let's see what tables are available:
+
+```{.sql .interactive .shop}
+SHOW TABLES;
+```
+
+### Join Products with Orders
+
+Join the products and orders tables loaded from Parquet files:
+
+```{.sql .interactive .shop}
+SELECT 
+    p.name as product_name,
+    p.category,
+    p.price,
+    o.quantity,
+    (p.price * o.quantity) as line_total,
+    o.order_date
+FROM products p
+JOIN orders o ON p.product_id = o.product_id
+ORDER BY o.order_date DESC;
+```
+
+### Full Three-Table Join
+
+Join all three external tables together:
+
+```{.sql .interactive .shop}
+SELECT 
+    c.name as customer,
+    c.city,
+    p.name as product,
+    p.category,
+    o.quantity,
+    p.price,
+    (p.price * o.quantity) as total,
+    o.order_date
+FROM orders o
+JOIN customers c ON o.customer_id = c.customer_id
+JOIN products p ON o.product_id = p.product_id
+ORDER BY total DESC;
+```
+
+### Aggregate Across Joined External Data
+
+Calculate revenue by product category:
+
+```{.sql .interactive .shop}
+SELECT 
+    p.category,
+    COUNT(DISTINCT o.order_id) as num_orders,
+    SUM(o.quantity) as units_sold,
+    ROUND(SUM(p.price * o.quantity), 2) as revenue
+FROM products p
+JOIN orders o ON p.product_id = o.product_id
+GROUP BY p.category
+ORDER BY revenue DESC;
+```
+
+### Customer Purchase Summary from External Data
+
+```{.sql .interactive .shop}
+SELECT 
+    c.name as customer,
+    c.city,
+    COUNT(DISTINCT o.order_id) as orders,
+    SUM(o.quantity) as items,
+    ROUND(SUM(p.price * o.quantity), 2) as total_spent
+FROM customers c
+JOIN orders o ON c.customer_id = o.customer_id
+JOIN products p ON o.product_id = p.product_id
+GROUP BY c.customer_id, c.name, c.city
+ORDER BY total_spent DESC;
+```
+
+## Using External Data
+
+You can load data from URLs! DuckDB supports:
+
+- **Parquet files**: Efficient columnar format (recommended)
+- **CSV files**: Common text format  
+- **JSON files**: Structured data format
+
+Example configuration in your YAML:
+
+```yaml
+databases:
+  - name: mydb
+    path: "https://example.com/data.duckdb"
+    format: duckdb
+  - name: remote_data
+    path: "https://example.com/data.parquet"
+    format: parquet
+```
+
+## Tips
+
+1. **Edit queries freely** - Just click in the code block and type
+2. **Run with keyboard** - Press `Ctrl+Enter` (Windows/Linux) or `Cmd+Enter` (Mac)
+3. **Check errors** - Error messages appear in the output area
+4. **Multiple statements** - You can run multiple SQL statements separated by semicolons

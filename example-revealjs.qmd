@@ -1,0 +1,83 @@
+---
+title: "Interactive DuckDB"
+subtitle: "Run DuckDB SQL Interactively in Revealjs Presentation Made with Quarto"
+author: Your Name
+date: last-modified
+date-format: "DD MMM, YYYY"
+format: revealjs
+filters:
+  - interactive-duckdb
+databases:
+  - name: demo
+    path: ""
+    format: sql
+  - name: demo_readonly
+    path: ""
+    format: sql
+    editable: false
+---
+
+## What is Interactive DuckDB?
+
+A Quarto extension that lets you run DuckDB SQL queries **directly in your browser**!
+
+- Uses DuckDB WASM (WebAssembly)
+- No server required
+- Fully interactive
+
+## Create a Table
+
+Let's start by creating some sample data:
+
+```{.sql .interactive .demo}
+CREATE TABLE IF NOT EXISTS products (
+    id INTEGER,
+    name VARCHAR,
+    price DECIMAL(10,2),
+    category VARCHAR
+);
+
+INSERT INTO products VALUES
+    (1, 'Laptop', 1299.99, 'Electronics'),
+    (2, 'Coffee Maker', 79.99, 'Appliances'),
+    (3, 'Headphones', 199.99, 'Electronics'),
+    (4, 'Desk Chair', 349.99, 'Furniture');
+
+SELECT 'Products table ready!' as status;
+```
+
+## Query the Data
+
+Now let's query our products:
+
+```{.sql .interactive .demo}
+SELECT * FROM products ORDER BY price DESC;
+```
+
+## Aggregations
+
+DuckDB supports powerful analytics:
+
+```{.sql .interactive .demo}
+SELECT 
+    category,
+    COUNT(*) as count,
+    ROUND(AVG(price), 2) as avg_price
+FROM products
+GROUP BY category;
+```
+
+## Read-Only Mode
+
+This query cannot be edited:
+
+```{.sql .interactive .demo_readonly}
+SELECT 'Read-only query example' as note;
+```
+
+## Summary
+
+✅ DuckDB runs in the browser  
+✅ Edit and run queries interactively  
+✅ Perfect for tutorials and demos  
+✅ Works with Quarto HTML and Revealjs
