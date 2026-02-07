@@ -1,0 +1,32 @@
+---
+title: "Test Remote DuckDB File"
+format: html
+filters:
+  - interactive-duckdb
+databases:
+  - name: cookbook
+    path: "https://raw.githubusercontent.com/Alaburda/data-analyst-sql-cookbook/master/db/cookbook.duckdb"
+    format: duckdb
+---
+
+## Testing Remote DuckDB File
+
+This document tests loading a remote `.duckdb` file from GitHub using DuckDB WASM 1.32.0.
+
+### List all tables
+
+```{.sql .interactive .cookbook}
+SHOW TABLES;
+```
+
+### Query a table
+
+```{.sql .interactive .cookbook}
+SELECT * FROM patients LIMIT 10;
+```
+
+### Run an aggregate query
+
+```{.sql .interactive .cookbook}
+SELECT table_name FROM information_schema.tables;
+```
